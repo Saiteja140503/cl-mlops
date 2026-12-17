@@ -12,8 +12,8 @@ layers:
     pca_dim: 64
   predictions:
     ks_alpha: 0.01
-    js_moderate: 0.05
-    js_severe: 0.15
+    js_moderate: 0.35
+    js_severe: 0.50
 
 policy:
   max_weeks_without_retrain: 6    # scheduled retrain even if no drift

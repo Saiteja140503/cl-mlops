@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import itertools
 import json
 import os
 import subprocess
@@ -47,7 +48,7 @@ def set_week(week: str, params_path: Path = Path("params.yaml")) -> None:
 def load_state(state_path: Path = STATE) -> dict:
     """Load orchestrator state JSON."""
     if state_path.exists():
-        return json.loads(state_path.read_text())
+        return json.loads(state_path.read_text(encoding="utf-8-sig"))
     return {"last_retrain_week": None, "done": []}
 
 
@@ -169,18 +170,28 @@ def run(week: str, dry_run: bool = False, state_path: Path = STATE) -> dict:
             except subprocess.CalledProcessError:
                 pass  # initial bootstrap may not have a #prod artifact yet
 
-            sh(
-                "dvc",
-                "exp",
-                "run",
-                "--queue",
-                "-S",
-                "train.init=champion,pretrained",
-                "-S",
-                "train.lr0=0.001,0.005",
-                "-S",
-                "data.replay_ratio=0.2,0.4",
-            )
+            for init_m, lr0, replay in itertools.product(
+                ("champion", "pretrained"), (0.001, 0.005), (0.2, 0.4)
+            ):
+                for attempt in range(3):
+                    try:
+                        sh(
+                            "dvc",
+                            "exp",
+                            "run",
+                            "--queue",
+                            "-S",
+                            f"train.init={init_m}",
+                            "-S",
+                            f"train.lr0={lr0}",
+                            "-S",
+                            f"data.replay_ratio={replay}",
+                        )
+                        break
+                    except subprocess.CalledProcessError:
+                        if attempt == 2:
+                            raise
+                        time.sleep(1.0)
             sh("dvc", "queue", "start", "--jobs", "1")
             wait_for_queue(timeout_h=5.0)
             best = best_experiment(week)
@@ -276,7 +287,11 @@ def run(week: str, dry_run: bool = False, state_path: Path = STATE) -> dict:
         sh("git", "add", *to_add)
         sh("git", "commit", "-m", f"pipeline: {week} -> {summary['action']}", "--allow-empty")
         sh("dvc", "push")
-        sh("git", "push")
+        has_origin = (
+            subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True).returncode == 0
+        )
+        if has_origin:
+            sh("git", "push")
 
     return summary
 

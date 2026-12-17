@@ -63,3 +63,52 @@ stages:
       hash: md5
       md5: 0f90ef90dd85a526a565760fb8d4bdca
       size: 281
+  validate:
+    cmd: python -m clmlops.data.validate data/raw/weeks/2026-W47 80
+    deps:
+    - path: data/raw/weeks/2026-W47
+      hash: md5
+      md5: 98b28223dcdfb3a169a95df7fdbfba3a.dir
+      size: 8145240
+      nfiles: 161
+    - path: src/clmlops/data/validate.py
+      hash: md5
+      md5: f6002dfa3fccf29e2c97ccabe5705dfd
+      size: 6066
+    params:
+      params.yaml:
+        data.n_classes: 80
+    outs:
+    - path: reports/validation_2026-W47.json
+      hash: md5
+      md5: 0e96cab67aa261d69662a0c56bd0c374
+      size: 100
+  drift:
+    cmd: python -m clmlops.drift.image_drift --week 2026-W47
+    deps:
+    - path: configs/drift.yaml
+      hash: md5
+      md5: ebc626109cc47fa05262e618b5c90fc1
+      size: 389
+    - path: data/raw/weeks
+      hash: md5
+      md5: 68fcb9983466557d3da45ddb2714a69c.dir
+      size: 57869917
+      nfiles: 969
+    - path: src/clmlops/drift
+      hash: md5
+      md5: f2f19a98197f3ea56fed5e6a9e4b07a9.dir
+      size: 87652
+      nfiles: 20
+    params:
+      params.yaml:
+        data.reference_window_weeks: 4
+    outs:
+    - path: reports/drift_2026-W47.html
+      hash: md5
+      md5: 2a573630e9bff32540911aa42e22a215
+      size: 3973368
+    - path: reports/drift_2026-W47.json
+      hash: md5
+      md5: 82cf26f3cbf3878d9b1065a2f9605237
+      size: 2027

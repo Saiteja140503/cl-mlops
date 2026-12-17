@@ -29,6 +29,14 @@ def next_version(name: str, bump: str = "minor") -> str:
     return f"v{major}.{minor}.{patch + 1}"
 
 
+def _has_git_remote(name: str = "origin") -> bool:
+    """Return True if the configured Git remote exists."""
+    return (
+        subprocess.run(["git", "remote", "get-url", name], capture_output=True, text=True).returncode
+        == 0
+    )
+
+
 def register_and_stage(
     name: str,
     week: str,
@@ -59,7 +67,7 @@ def register_and_stage(
     msg = json.dumps(payload)[:4000]
     run("gto", "register", name, "--version", version, "--message", msg)
     run("gto", "assign", name, "--version", version, "--stage", "staging")
-    if push:
+    if push and _has_git_remote():
         run("git", "push", "--follow-tags")
         run("git", "push", "origin", "--tags")
     return version
