@@ -1,0 +1,71 @@
+name: cd
+
+on:
+  push:
+    tags:
+      - "*#*"                      # GTO stage assignments: name#stage#N
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "GTO stage tag (fallback if pushed with GITHUB_TOKEN)"
+        required: true
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.p.outputs.name }}
+      version: ${{ steps.p.outputs.version }}
+      stage: ${{ steps.p.outputs.stage }}
+      event: ${{ steps.p.outputs.event }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: pip install gto
+      - id: p
+        run: |
+          T="${{ inputs.tag || github.ref_name }}"
+          echo "name=$(gto check-ref "$T" --name)" >> "$GITHUB_OUTPUT"
+          echo "version=$(gto check-ref "$T" --version)" >> "$GITHUB_OUTPUT"
+          echo "stage=$(gto check-ref "$T" --stage)" >> "$GITHUB_OUTPUT"
+          echo "event=$(gto check-ref "$T" --event)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: parse
+    if: needs.parse.outputs.event == 'assignment'
+    runs-on: ubuntu-latest
+    environment: ${{ needs.parse.outputs.stage }}   # protect 'prod' with required reviewers
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: "${{ needs.parse.outputs.name }}@${{ needs.parse.outputs.version }}"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Fetch exact model version
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.DVC_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.DVC_SECRET_ACCESS_KEY }}
+        run: dvc pull models/yolo-detector/best.pt
+      - name: Export and verify ONNX
+        run: python -m clmlops.serve.export --weights models/yolo-detector/best.pt
+      - name: Contract tests
+        run: pytest -q tests/contract
+      - name: Build and push container image
+        run: |
+          IMG=ghcr.io/${{ github.repository }}/detector:${{ needs.parse.outputs.version }}
+          docker build -f docker/serve.Dockerfile -t "$IMG" .
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker push "$IMG"
+      - name: Deploy
+        run: ./deploy/deploy.sh "${{ needs.parse.outputs.stage }}" "${{ needs.parse.outputs.version }}" "${{ github.sha }}"
+      - name: Mirror stage alias to MLflow
+        env:
+          MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
+        run: |
+          python -m clmlops.registry.mlflow_mirror \
+            --version "${{ needs.parse.outputs.version }}" \
+            --stage "${{ needs.parse.outputs.stage }}"

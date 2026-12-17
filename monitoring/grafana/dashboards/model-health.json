@@ -1,0 +1,208 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "prometheus", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": false,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Model Deployments",
+        "type": "tags"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "Tier 1: Service Health",
+      "type": "row"
+    },
+    {
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 1 },
+      "id": 1,
+      "title": "Requests per Second (by model_version)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum by (model_version) (rate(det_requests_total[1m]))",
+          "legendFormat": "{{model_version}}"
+        }
+      ]
+    },
+    {
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 1 },
+      "id": 2,
+      "title": "Inference Latency p95 (seconds)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, model_version) (rate(det_latency_seconds_bucket[5m])))",
+          "legendFormat": "p95 {{model_version}}"
+        }
+      ]
+    },
+    {
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 1 },
+      "id": 3,
+      "title": "HTTP 5xx Error Rate",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum(rate(det_errors_total[5m])) or vector(0)",
+          "legendFormat": "errors/s"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 8 },
+      "id": 101,
+      "title": "Tier 2: Input Health",
+      "type": "row"
+    },
+    {
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 9 },
+      "id": 4,
+      "title": "Input Brightness (p50 & p10)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(input_brightness_bucket[5m])))",
+          "legendFormat": "brightness p50"
+        },
+        {
+          "expr": "histogram_quantile(0.10, sum by (le) (rate(input_brightness_bucket[5m])))",
+          "legendFormat": "brightness p10"
+        }
+      ]
+    },
+    {
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 9 },
+      "id": 5,
+      "title": "Embedding Drift (Domain Classifier AUC)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "drift_domain_auc",
+          "legendFormat": "domain_auc"
+        }
+      ]
+    },
+    {
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 9 },
+      "id": 6,
+      "title": "MMD Permutation p-value & Brightness PSI",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "drift_mmd_p",
+          "legendFormat": "mmd_p"
+        },
+        {
+          "expr": "drift_brightness_psi",
+          "legendFormat": "brightness_psi"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 16 },
+      "id": 102,
+      "title": "Tier 3: Output Health",
+      "type": "row"
+    },
+    {
+      "gridPos": { "h": 7, "w": 6, "x": 0, "y": 17 },
+      "id": 7,
+      "title": "Median Boxes per Image",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, model_version) (rate(det_boxes_per_image_bucket[5m])))",
+          "legendFormat": "p50 {{model_version}}"
+        }
+      ]
+    },
+    {
+      "gridPos": { "h": 7, "w": 6, "x": 6, "y": 17 },
+      "id": 8,
+      "title": "Low-Confidence Share (< 0.4)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum(rate(det_confidence_bucket{le=\"0.4\"}[5m])) / sum(rate(det_confidence_count[5m]))",
+          "legendFormat": "low_conf_share"
+        }
+      ]
+    },
+    {
+      "gridPos": { "h": 7, "w": 6, "x": 12, "y": 17 },
+      "id": 9,
+      "title": "Predicted Class Mix",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum by (cls) (rate(det_class_total[5m]))",
+          "legendFormat": "{{cls}}"
+        }
+      ]
+    },
+    {
+      "gridPos": { "h": 7, "w": 6, "x": 18, "y": 17 },
+      "id": 10,
+      "title": "Shadow Agreement (Rolling IoU-F1)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "shadow_agreement",
+          "legendFormat": "shadow_agreement"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 24 },
+      "id": 103,
+      "title": "Tier 4: Performance (Delayed Labels)",
+      "type": "row"
+    },
+    {
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 25 },
+      "id": 11,
+      "title": "Estimated Labelled Live Sample mAP50-95",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "est_labelled_map50_95",
+          "legendFormat": "est_labelled_map50_95"
+        }
+      ]
+    },
+    {
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 25 },
+      "id": 12,
+      "title": "Human Correction Rate",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "human_correction_rate",
+          "legendFormat": "correction_rate"
+        }
+      ]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["mlops", "yolo", "continual-learning"],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "Model Health",
+  "uid": "clmlops-model-health"
+}

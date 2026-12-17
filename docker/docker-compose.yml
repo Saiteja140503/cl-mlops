@@ -1,0 +1,143 @@
+services:
+  minio:
+    image: pgsty/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+
+  minio-init:
+    image: pgsty/mc:latest
+    depends_on:
+      - minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    entrypoint: >
+      /bin/sh -c "
+      sleep 5;
+      mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD;
+      mc mb -p local/dvc-store local/mlflow local/drops;
+      exit 0;
+      "
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mlflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mlflow}
+      POSTGRES_DB: ${POSTGRES_DB:-mlflow}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+
+  mlflow:
+    build:
+      context: .
+      dockerfile: mlflow.Dockerfile
+    depends_on:
+      - postgres
+      - minio
+    environment:
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      POSTGRES_USER: ${POSTGRES_USER:-mlflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mlflow}
+      POSTGRES_DB: ${POSTGRES_DB:-mlflow}
+    command: >
+      mlflow server
+      --backend-store-uri postgresql://${POSTGRES_USER:-mlflow}:${POSTGRES_PASSWORD:-mlflow}@postgres:5432/${POSTGRES_DB:-mlflow}
+      --artifacts-destination s3://mlflow
+      --workers 1
+      --host 0.0.0.0 --port 5000
+    ports:
+      - "5000:5000"
+
+  pushgateway:
+    image: prom/pushgateway:latest
+    ports:
+      - "9091:9091"
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ../monitoring/alerts.yml:/etc/prometheus/alerts.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  label-studio:
+    image: heartexlabs/label-studio:latest
+    ports:
+      - "8080:8080"
+    volumes:
+      - ls-data:/label-studio/data
+
+  detector:
+    profiles: ["serving"]
+    build:
+      context: ..
+      dockerfile: docker/serve.Dockerfile
+    environment:
+      MODEL_VERSION: ${MODEL_VERSION:-v1.0.0}
+      GIT_SHA: ${GIT_SHA:-dev}
+      MODEL_PATH: ${MODEL_PATH:-/app/models/serving/best.pt}
+      SHADOW_PATH: ${SHADOW_PATH:-}
+      PRED_LOG: /app/logs/predictions.jsonl
+      S3_ENDPOINT: http://minio:9000
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    volumes:
+      - ../models:/app/models
+      - ../logs:/app/logs
+    ports:
+      - "8000:8000"
+
+  detector-canary:
+    profiles: ["serving"]
+    build:
+      context: ..
+      dockerfile: docker/serve.Dockerfile
+    environment:
+      MODEL_VERSION: ${CANARY_MODEL_VERSION:-v1.0.0}
+      GIT_SHA: ${GIT_SHA:-dev}
+      MODEL_PATH: ${CANARY_MODEL_PATH:-/app/models/canary/best.pt}
+      PRED_LOG: /app/logs/canary_predictions.jsonl
+      S3_ENDPOINT: http://minio:9000
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    volumes:
+      - ../models:/app/models
+      - ../logs:/app/logs
+    ports:
+      - "8001:8000"
+
+  nginx:
+    profiles: ["serving"]
+    image: nginx:alpine
+    depends_on:
+      - detector
+    volumes:
+      - ../deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8088:80"
+
+volumes:
+  minio-data: {}
+  pg-data: {}
+  grafana-data: {}
+  ls-data: {}

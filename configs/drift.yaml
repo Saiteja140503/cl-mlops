@@ -1,0 +1,20 @@
+reference_window_weeks: 4
+
+layers:
+  properties:
+    alpha: 0.05
+    psi_moderate: 0.10
+    psi_severe: 0.25
+  embeddings:
+    mmd_alpha: 0.01
+    auc_moderate: 0.65
+    auc_severe: 0.80
+    pca_dim: 64
+  predictions:
+    ks_alpha: 0.01
+    js_moderate: 0.05
+    js_severe: 0.15
+
+policy:
+  max_weeks_without_retrain: 6    # scheduled retrain even if no drift
+  min_new_labelled_images: 60

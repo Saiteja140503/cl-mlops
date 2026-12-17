@@ -1,0 +1,85 @@
+artifacts:
+  weekly-data:
+    path: data/raw/weeks
+    type: dataset
+    desc: Accumulated weekly drops (images + YOLO labels)
+  train-set:
+    path: data/processed
+    type: dataset
+    desc: Built training/validation set for the current retrain
+  yolo-detector:
+    path: models/yolo-detector/best.pt
+    type: model
+    desc: Production object detector
+    labels: [cv, detection, yolo]
+  llm-assistant:
+    path: models/llm-assistant
+    type: model
+    desc: Track B DPO-aligned instruction assistant
+    labels: [llm, dpo, trl]
+
+stages:
+  validate:
+    cmd: python -m clmlops.data.validate data/raw/weeks/${week} ${data.n_classes}
+    deps:
+      - data/raw/weeks/${week}
+      - src/clmlops/data/validate.py
+    params:
+      - data.n_classes
+    outs:
+      - reports/validation_${week}.json:
+          cache: false
+
+  drift:
+    cmd: python -m clmlops.drift.image_drift --week ${week}
+    deps:
+      - data/raw/weeks
+      - src/clmlops/drift
+      - configs/drift.yaml
+    params:
+      - data.reference_window_weeks
+    outs:
+      - reports/drift_${week}.json:
+          cache: false
+      - reports/drift_${week}.html:
+          cache: false
+
+  build_dataset:
+    cmd: python -m clmlops.data.build_dataset --week ${week}
+    deps:
+      - data/raw/weeks
+      - data/feedback
+      - src/clmlops/data/build_dataset.py
+    params:
+      - data.replay_ratio
+      - data.val_fraction
+      - data.feedback_oversample
+      - data.seed
+    outs:
+      - data/processed
+
+  train:
+    cmd: python -m clmlops.train.train_yolo
+    deps:
+      - data/processed
+      - src/clmlops/train
+    params:
+      - train
+      - data.seed
+    outs:
+      - models/yolo-detector/best.pt
+    metrics:
+      - reports/train_metrics.json:
+          cache: false
+
+  evaluate:
+    cmd: python -m clmlops.evaluate.evaluate --week ${week}
+    deps:
+      - models/yolo-detector/best.pt
+      - data/golden
+      - src/clmlops/evaluate
+    params:
+      - eval
+    metrics:
+      - reports/eval_${week}.json:
+          cache: false

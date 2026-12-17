@@ -1,0 +1,42 @@
+groups:
+  - name: model-health
+    rules:
+      - alert: HighLatencyP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(det_latency_seconds_bucket[5m]))) > 0.15
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Detector p95 latency exceeds 150ms"
+
+      - alert: ConfidenceCollapse
+        expr: |
+          sum(rate(det_confidence_bucket{le="0.4"}[1h]))
+          / sum(rate(det_confidence_count[1h])) > 0.5
+        for: 30m
+        labels:
+          severity: critical
+        annotations:
+          summary: "More than 50% of detections have confidence <= 0.4"
+
+      - alert: NoDetections
+        expr: histogram_quantile(0.5, sum by (le) (rate(det_boxes_per_image_bucket[30m]))) < 1
+        for: 30m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Median detections per image dropped below 1"
+
+      - alert: EmbeddingDrift
+        expr: drift_domain_auc > 0.8
+        labels:
+          severity: warning
+        annotations:
+          summary: "Batch embedding domain-classifier AUC exceeds 0.8"
+
+      - alert: LabelledMapDrop
+        expr: est_labelled_map50_95 < 0.35
+        labels:
+          severity: critical
+        annotations:
+          summary: "Estimated mAP50-95 on labelled live sample dropped below 0.35"

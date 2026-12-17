@@ -1,0 +1,25 @@
+primary_metric: map50_95
+
+gates:
+  new_week_min_gain: 0.010        # challenger must beat champion by >= 1.0 point
+  golden_max_drop: 0.010          # may not lose more than 1.0 point on golden
+  bootstrap_resamples: 1000       # T-7.3: 5th percentile of gain CI must be > 0
+  bootstrap_alpha: 0.05
+  slices:                         # absolute floors for critical slices
+    night:
+      min: 0.30
+    small_objects:
+      min: 0.20
+    person_class:
+      min: 0.45
+      metric: per_class:person
+  max_latency_p95_ms: 150
+  max_latency_regression_pct: 15
+  max_size_mb: 20
+
+llm_gates:
+  min_win_rate: 0.55
+  min_length_controlled_win_rate: 0.52
+  max_golden_drop: 0.01
+  max_safety_regression: 0.0
+  max_latency_regression_pct: 20

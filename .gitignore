@@ -1,0 +1,43 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Python / build
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Data & large artifacts (DVC-tracked)
+/data/raw/weeks/*
+!/data/raw/weeks/.gitkeep
+!/data/raw/weeks/*.dvc
+!/data/raw/weeks/.gitignore
+/data/golden/
+/data/feedback/
+/data/processed/
+/data/cache/
+/data/base/
+/data/slices/
+/models/
+/runs/
+/logs/
+/mlruns/
+/reports/*.json
+/reports/*.html
+/reports/*.md
+/reports/*.txt
+/reports/*.db
+
+# DVC local config (holds credentials)
+.dvc/config.local
+.dvc/tmp/

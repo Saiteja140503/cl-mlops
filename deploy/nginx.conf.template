@@ -1,0 +1,14 @@
+upstream detector_backend {
+    server detector:8000 weight=__CHAMPION_WEIGHT__;
+    server detector-canary:8000 weight=__CANARY_WEIGHT__;
+}
+
+server {
+    listen 80;
+
+    location / {
+        proxy_pass http://detector_backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
