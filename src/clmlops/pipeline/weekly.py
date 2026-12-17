@@ -15,6 +15,7 @@ from pathlib import Path
 import mlflow
 import yaml
 
+from clmlops.data.build_dataset import _default_class_names, ensure_week_test_split
 from clmlops.drift.policy import decide
 from clmlops.evaluate.compare import apply_gates, format_markdown_summary
 from clmlops.evaluate.evaluate import champion_vs_challenger
@@ -171,6 +172,17 @@ def run(week: str, dry_run: bool = False, state_path: Path = STATE) -> dict:
             log("budget", ok=False, spent_hours=spent_h, limit_hours=budget_h)
             notify(f"[{week}] compute budget exceeded ({spent_h:.2f}h >= {budget_h:.2f}h).", level="warning")
         else:
+            # Ensure held-out 20% week test slice exists before queuing so both
+            # temp worktrees and champion_vs_challenger share the identical split.
+            data_cfg = params.get("data", {})
+            names = _default_class_names(int(data_cfg.get("n_classes", 80)), data_cfg.get("class_names"))
+            ensure_week_test_split(
+                Path(f"data/raw/weeks/{week}"),
+                names=names,
+                test_fraction=0.2,
+                seed=int(data_cfg.get("seed", 42)),
+            )
+
             # 5-6. Pull champion for warm start and run experiment grid
             try:
                 sh(
@@ -188,7 +200,7 @@ def run(week: str, dry_run: bool = False, state_path: Path = STATE) -> dict:
             except subprocess.CalledProcessError:
                 pass  # initial bootstrap may not have a #prod artifact yet
 
-            copy_args: list[str] = []
+            copy_args: list[str] = ["--copy-paths", f"data/raw/weeks/{week}"]
             if Path("models/champion/best.pt").exists():
                 copy_args.extend(["--copy-paths", "models/champion"])
             if Path("data/cache").exists():
