@@ -50,6 +50,12 @@ class YoloPyfunc(mlflow.pyfunc.PythonModel):
 
 def main(params_path: Path = Path("params.yaml")) -> dict:
     """Train YOLO from params.yaml, log everything to MLflow, and save best.pt + metrics."""
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv(override=False)
+    except ImportError:
+        pass
     t_start = time.perf_counter()
     p = yaml.safe_load(params_path.read_text())
     t, week = p["train"], p["week"]

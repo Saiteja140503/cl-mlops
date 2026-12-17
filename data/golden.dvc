@@ -1,0 +1,6 @@
+outs:
+- md5: bfcb983b8a893e1f525bc99b687609ed.dir
+  size: 1070499
+  nfiles: 38
+  hash: md5
+  path: golden

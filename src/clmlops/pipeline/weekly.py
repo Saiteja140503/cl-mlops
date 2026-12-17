@@ -8,6 +8,7 @@ import itertools
 import json
 import os
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -24,6 +25,23 @@ from clmlops.registry.promote import next_version, register_and_stage
 from clmlops.train.select_best import best_experiment, total_compute_hours
 
 STATE = Path("reports/state.json")
+
+
+def _ensure_venv_on_path() -> None:
+    """Ensure the active Python environment's Scripts/bin dir is on PATH and load .env."""
+    bin_dir = str(Path(sys.executable).resolve().parent)
+    cur_path = os.environ.get("PATH", "")
+    if bin_dir.lower() not in cur_path.lower().split(os.pathsep):
+        os.environ["PATH"] = bin_dir + os.pathsep + cur_path
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv(override=False)
+    except ImportError:
+        pass
+
+
+_ensure_venv_on_path()
 
 
 def sh(*cmd: str) -> None:
@@ -170,6 +188,12 @@ def run(week: str, dry_run: bool = False, state_path: Path = STATE) -> dict:
             except subprocess.CalledProcessError:
                 pass  # initial bootstrap may not have a #prod artifact yet
 
+            copy_args: list[str] = []
+            if Path("models/champion/best.pt").exists():
+                copy_args.extend(["--copy-paths", "models/champion"])
+            if Path("data/cache").exists():
+                copy_args.extend(["--copy-paths", "data/cache"])
+
             for init_m, lr0, replay in itertools.product(
                 ("champion", "pretrained"), (0.001, 0.005), (0.2, 0.4)
             ):
@@ -180,6 +204,7 @@ def run(week: str, dry_run: bool = False, state_path: Path = STATE) -> dict:
                             "exp",
                             "run",
                             "--queue",
+                            *copy_args,
                             "-S",
                             f"train.init={init_m}",
                             "-S",

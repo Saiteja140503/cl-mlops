@@ -18,22 +18,18 @@ build/
 venv/
 
 # Data & large artifacts (DVC-tracked)
-/data/raw/weeks/*
-!/data/raw/weeks/.gitkeep
-!/data/raw/weeks/*.dvc
-!/data/raw/weeks/.gitignore
-/data/golden/
 /data/feedback/*
 !/data/feedback/.gitkeep
 /data/processed/
 /data/cache/
 /data/base/
-/data/slices/
 /models/
 /runs/
 /logs/
 /mlruns/
 *.pt
+*.db
+dvc-worker-startup.log
 /reports/*.json
 /reports/*.html
 /reports/*.md
