@@ -94,9 +94,12 @@ def wait_for_queue(timeout_h: float = 5.0, poll_sec: int = 10) -> None:
             ["dvc", "queue", "status"], check=False, text=True, capture_output=True
         )
         out = (proc.stdout or "") + (proc.stderr or "")
-        lines = [ln for ln in out.splitlines() if "Queued" in ln or "Running" in ln]
-        if not lines:
+        queued = [ln for ln in out.splitlines() if "Queued" in ln]
+        running = [ln for ln in out.splitlines() if "Running" in ln]
+        if not queued and not running:
             return
+        if queued and not running and "0 active, 0 idle" in out:
+            subprocess.run(["dvc", "queue", "start", "--jobs", "1"], check=False)
         time.sleep(poll_sec)
     raise TimeoutError(f"DVC experiment queue did not finish within {timeout_h} hours")
 
