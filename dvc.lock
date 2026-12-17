@@ -1,0 +1,65 @@
+schema: '2.0'
+stages:
+  build_dataset:
+    cmd: python -m clmlops.data.build_dataset --week 2026-W46
+    deps:
+    - path: data/feedback
+      hash: md5
+      md5: 6ffbaaad7b4ac6e1afabed19a80b2560.dir
+      size: 0
+      nfiles: 1
+    - path: data/raw/weeks
+      hash: md5
+      md5: cd4fb72dd70842836d266c9db4c09c8b.dir
+      size: 57869948
+      nfiles: 969
+    - path: src/clmlops/data/build_dataset.py
+      hash: md5
+      md5: 7e9e202ff886202b8a4069ccc84b0e34
+      size: 6870
+    params:
+      params.yaml:
+        data.feedback_oversample: 2
+        data.replay_ratio: 0.3
+        data.seed: 42
+        data.val_fraction: 0.15
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: e6471520266d32cebd2fac2f6aacbb59.dir
+      size: 6462148
+      nfiles: 132
+  train:
+    cmd: python -m clmlops.train.train_yolo
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: e6471520266d32cebd2fac2f6aacbb59.dir
+      size: 6462148
+      nfiles: 132
+    - path: src/clmlops/train
+      hash: md5
+      md5: 77e88493330d55f83f3a6ce9fd6eb253.dir
+      size: 24390
+      nfiles: 8
+    params:
+      params.yaml:
+        data.seed: 42
+        train:
+          model: yolo26n.pt
+          init: champion
+          epochs: 3
+          imgsz: 640
+          batch: 16
+          lr0: 0.005
+          freeze: 0
+          device: cpu
+    outs:
+    - path: models/yolo-detector/best.pt
+      hash: md5
+      md5: f0f1356282f5b1a6c4b8522ef24dd3e5
+      size: 5523333
+    - path: reports/train_metrics.json
+      hash: md5
+      md5: 0f90ef90dd85a526a565760fb8d4bdca
+      size: 281

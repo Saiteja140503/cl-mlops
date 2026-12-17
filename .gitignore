@@ -23,7 +23,8 @@ venv/
 !/data/raw/weeks/*.dvc
 !/data/raw/weeks/.gitignore
 /data/golden/
-/data/feedback/
+/data/feedback/*
+!/data/feedback/.gitkeep
 /data/processed/
 /data/cache/
 /data/base/
@@ -32,6 +33,7 @@ venv/
 /runs/
 /logs/
 /mlruns/
+*.pt
 /reports/*.json
 /reports/*.html
 /reports/*.md
