@@ -1,7 +1,7 @@
-week: 2026-W48
+week: 2026-W49
 data:
   reference_window_weeks: 4
-  replay_ratio: 0.3
+  replay_ratio: 0.4
   val_fraction: 0.15
   feedback_oversample: 2
   n_classes: 80
