@@ -1,6 +1,6 @@
 outs:
-- md5: ca27ba8e6a62372ed96609337d157018.dir
-  size: 3203614
-  nfiles: 59
+- md5: a27cd4a70a24ea4d05e8366519ccc0aa.dir
+  size: 3216348
+  nfiles: 61
   hash: md5
   path: slices

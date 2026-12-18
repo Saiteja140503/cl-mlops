@@ -88,7 +88,7 @@ def push_review_batch(
         rng = np.random.default_rng(42)
         emb = rng.normal(size=(len(records), 16))
 
-    novelty = np.array([1.0 - max(r.get("conf", [0.0])) for r in records], dtype=float)
+    novelty = np.array([1.0 - max(r.get("conf") or [0.0]) for r in records], dtype=float)
     chosen_idx = select_for_review(records, emb, novelty, budget=budget)
     tasks = [
         build_label_studio_task(

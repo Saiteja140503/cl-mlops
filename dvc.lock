@@ -1,47 +1,47 @@
 schema: '2.0'
 stages:
   build_dataset:
-    cmd: python -m clmlops.data.build_dataset --week 2026-W46
+    cmd: python -m clmlops.data.build_dataset --week 2026-W51
     deps:
     - path: data/feedback
       hash: md5
-      md5: 6ffbaaad7b4ac6e1afabed19a80b2560.dir
-      size: 0
+      md5: 2a7137a954d39ade90a2cca94f4005fe.dir
+      size: 2
       nfiles: 1
     - path: data/raw/weeks
       hash: md5
-      md5: cd4fb72dd70842836d266c9db4c09c8b.dir
-      size: 57869948
-      nfiles: 969
+      md5: 4d9123fd6aa4ef253d6df0e2fbd49c60.dir
+      size: 57877519
+      nfiles: 973
     - path: src/clmlops/data/build_dataset.py
       hash: md5
-      md5: 7e9e202ff886202b8a4069ccc84b0e34
-      size: 6870
+      md5: 789bc9f82de90d03787a516839be2f09
+      size: 7070
     params:
       params.yaml:
         data.feedback_oversample: 2
-        data.replay_ratio: 0.3
+        data.replay_ratio: 0.2
         data.seed: 42
         data.val_fraction: 0.15
     outs:
     - path: data/processed
       hash: md5
-      md5: e6471520266d32cebd2fac2f6aacbb59.dir
-      size: 6462148
-      nfiles: 132
+      md5: abb8970749b9b900c28e4fd6003154a2.dir
+      size: 10819202
+      nfiles: 162
   train:
     cmd: python -m clmlops.train.train_yolo
     deps:
     - path: data/processed
       hash: md5
-      md5: e6471520266d32cebd2fac2f6aacbb59.dir
-      size: 6462148
-      nfiles: 132
+      md5: ca7034792ef5bd41d704680dd66732b9.dir
+      size: 10847614
+      nfiles: 164
     - path: src/clmlops/train
       hash: md5
-      md5: 77e88493330d55f83f3a6ce9fd6eb253.dir
-      size: 24390
-      nfiles: 8
+      md5: e3e59b883371fefd61e65a0f53e482e3.dir
+      size: 8626
+      nfiles: 4
     params:
       params.yaml:
         data.seed: 42
@@ -50,65 +50,92 @@ stages:
           init: champion
           epochs: 3
           imgsz: 640
-          batch: 16
-          lr0: 0.005
+          batch: 8
+          lr0: 0.001
           freeze: 0
           device: cpu
     outs:
     - path: models/yolo-detector/best.pt
       hash: md5
-      md5: f0f1356282f5b1a6c4b8522ef24dd3e5
+      md5: 9a7c832663477e795d612062e7e77d00
       size: 5523333
     - path: reports/train_metrics.json
       hash: md5
-      md5: 0f90ef90dd85a526a565760fb8d4bdca
-      size: 281
+      md5: 5263f507bdc4acb85f3c56737f8dac3d
+      size: 283
   validate:
-    cmd: python -m clmlops.data.validate data/raw/weeks/2026-W47 80
+    cmd: python -m clmlops.data.validate data/raw/weeks/2026-W51 80
     deps:
-    - path: data/raw/weeks/2026-W47
+    - path: data/raw/weeks/2026-W51
       hash: md5
-      md5: 98b28223dcdfb3a169a95df7fdbfba3a.dir
-      size: 8145240
+      md5: 18238e72fb63bf260e7e984b7e5d4c77.dir
+      size: 11087413
       nfiles: 161
     - path: src/clmlops/data/validate.py
       hash: md5
-      md5: f6002dfa3fccf29e2c97ccabe5705dfd
-      size: 6066
+      md5: 6815b07bd5d75783996d1ad6982385ae
+      size: 6229
     params:
       params.yaml:
         data.n_classes: 80
     outs:
-    - path: reports/validation_2026-W47.json
+    - path: reports/validation_2026-W51.json
       hash: md5
-      md5: 0e96cab67aa261d69662a0c56bd0c374
-      size: 100
+      md5: e6bf9925eedc8b606f3cb23ae639f664
+      size: 165
   drift:
-    cmd: python -m clmlops.drift.image_drift --week 2026-W47
+    cmd: python -m clmlops.drift.image_drift --week 2026-W51
     deps:
     - path: configs/drift.yaml
       hash: md5
-      md5: ebc626109cc47fa05262e618b5c90fc1
-      size: 389
+      md5: f707f81f05d2eb5e7ee6c9371b8e5b8f
+      size: 409
     - path: data/raw/weeks
       hash: md5
-      md5: 68fcb9983466557d3da45ddb2714a69c.dir
-      size: 57869917
-      nfiles: 969
+      md5: 4d9123fd6aa4ef253d6df0e2fbd49c60.dir
+      size: 57877519
+      nfiles: 973
     - path: src/clmlops/drift
       hash: md5
-      md5: f2f19a98197f3ea56fed5e6a9e4b07a9.dir
-      size: 87652
-      nfiles: 20
+      md5: e524246db815b63585b1c0e6c6b2b6da.dir
+      size: 31257
+      nfiles: 10
     params:
       params.yaml:
         data.reference_window_weeks: 4
     outs:
-    - path: reports/drift_2026-W47.html
+    - path: reports/drift_2026-W51.html
       hash: md5
-      md5: 2a573630e9bff32540911aa42e22a215
-      size: 3973368
-    - path: reports/drift_2026-W47.json
+      md5: abfa57cd880542370be7b412d6e07431
+      size: 3964204
+    - path: reports/drift_2026-W51.json
       hash: md5
-      md5: 82cf26f3cbf3878d9b1065a2f9605237
-      size: 2027
+      md5: 32f794035b0edc80fa76735ae1626911
+      size: 2269
+  evaluate:
+    cmd: python -m clmlops.evaluate.evaluate --week 2026-W51
+    deps:
+    - path: data/golden
+      hash: md5
+      md5: b1413c35cef25f7a025cf9b2bbed9f52.dir
+      size: 1077831
+      nfiles: 39
+    - path: models/yolo-detector/best.pt
+      hash: md5
+      md5: 9a7c832663477e795d612062e7e77d00
+      size: 5523333
+    - path: src/clmlops/evaluate
+      hash: md5
+      md5: a49108dfc5f873548791eab352586d1a.dir
+      size: 15965
+      nfiles: 4
+    params:
+      params.yaml:
+        eval:
+          conf: 0.25
+          iou: 0.6
+    outs:
+    - path: reports/eval_2026-W51.json
+      hash: md5
+      md5: c6d598dfe3e11884e8145d203c214c92
+      size: 1210

@@ -11,18 +11,20 @@ from scipy.stats import ks_2samp
 from clmlops.drift.stats import js_categorical
 
 
-def prediction_profile(weights: str, paths: list[Path], conf: float = 0.1) -> dict:
-    """Run YOLO inference on unlabelled images and summarize output distributions."""
+def prediction_profile(weights: str, paths: list[Path], conf: float = 0.1, chunk_size: int = 16) -> dict:
+    """Run YOLO inference on unlabelled images in small chunks and summarize output distributions."""
     from ultralytics import YOLO
 
     model = YOLO(weights)
     confs: list[float] = []
     n_boxes: list[int] = []
     classes: Counter[int] = Counter()
-    for r in model.predict(source=[str(p) for p in paths], conf=conf, stream=True, verbose=False):
-        n_boxes.append(len(r.boxes))
-        confs.extend(r.boxes.conf.tolist())
-        classes.update(int(c) for c in r.boxes.cls.tolist())
+    for i in range(0, len(paths), chunk_size):
+        chunk = [str(p) for p in paths[i : i + chunk_size]]
+        for r in model.predict(source=chunk, conf=conf, batch=8, stream=True, verbose=False):
+            n_boxes.append(len(r.boxes))
+            confs.extend(r.boxes.conf.tolist())
+            classes.update(int(c) for c in r.boxes.cls.tolist())
     return {"conf": confs, "n_boxes": n_boxes, "classes": dict(classes)}
 
 

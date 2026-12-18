@@ -39,3 +39,9 @@ dvc-worker-startup.log
 # DVC local config (holds credentials)
 .dvc/config.local
 .dvc/tmp/
+
+# Personal prep / demo walkthrough notes (kept local, not part of submission repo)
+docs/beginner_demo_and_onboarding_guide.md
+docs/beginner_demo_and_onboarding_guide.html
+docs/panel_presentation_guide.md
+docs/flow_guide.md
