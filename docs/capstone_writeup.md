@@ -71,3 +71,7 @@
 | MLflow Experiment & Ablation Runs | Label Studio Review Queue (50/50 Tasks) |
 |---|---|
 | ![MLflow Runs](assets/mlflow_runs.jpg) | ![Label Studio](assets/label_studio_queue.jpg) |
+
+| Prometheus Alerts (`EmbeddingDrift` Firing) |
+|---|
+| ![Prometheus Alerts](assets/prometheus_alerts.jpg) |

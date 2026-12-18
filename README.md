@@ -18,13 +18,11 @@ python -m venv .venv
 source .venv/bin/activate        # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 
-# Initialize Git + DVC remote on local MinIO
-git init && dvc init
-dvc remote add -d minio s3://dvc-store
-dvc remote modify minio endpointurl http://localhost:9000
+# On a fresh clone, Git & DVC are already initialized; configure local MinIO creds & pull data:
 dvc remote modify --local minio access_key_id minioadmin
 dvc remote modify --local minio secret_access_key minioadmin
 yolo settings mlflow=False
+# dvc pull   # optional: fetch DVC-tracked data & champion weights from MinIO
 
 # Start local platform (MinIO, Postgres, MLflow, Prometheus, Pushgateway, Grafana, Label Studio)
 make up
@@ -89,6 +87,12 @@ python scripts/create_slices.py
 
 ---
 
-## 4. Architecture & Decisions
+## 4. Architecture, Decisions & Write-Up
 - Architecture & failure modes: [docs/architecture.md](docs/architecture.md)
-- Decision log (5 ADRs): [docs/decisions.md](docs/decisions.md)
+- Decision log (ADRs): [docs/decisions.md](docs/decisions.md)
+- Capstone write-up & observed results: [docs/capstone_writeup.md](docs/capstone_writeup.md) | [docs/submission_report.html](docs/submission_report.html)
+- Drift benchmark & ablations:
+  ```bash
+  python scripts/drift_benchmark.py --embedder yolo
+  python scripts/ablation_experiments.py --week 2026-W49 --next-week 2026-W50 --budget 50
+  ```
